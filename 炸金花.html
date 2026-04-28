@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>炸金花</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+body {
+  background: #1a0a2e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  overflow: hidden;
+}
+.game-container {
+  width: 100%;
+  max-width: 800px;
+  padding: 20px;
+}
+.table {
+  background: radial-gradient(ellipse at center, #1b7a3d 0%, #145a2e 50%, #0d3d1e 100%);
+  border-radius: 200px;
+  padding: 30px;
+  box-shadow: 0 0 60px rgba(0,0,0,0.8), inset 0 0 80px rgba(0,0,0,0.3);
+  border: 8px solid #5c3a1e;
+  position: relative;
+}
+.table::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: 192px;
+  box-shadow: inset 0 0 100px rgba(0,0,0,0.2);
+  pointer-events: none;
+}
+
+/* Header / Game info */
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px 15px;
+  color: #ffd700;
+  font-size: 18px;
+  font-weight: bold;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+}
+.game-title {
+  font-size: 28px;
+  letter-spacing: 4px;
+  background: linear-gradient(180deg, #ffd700, #ff8c00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.chips-info {
+  display: flex;
+  gap: 20px;
+  font-size: 16px;
+}
+.chip-count {
+  color: #fff;
+}
+.chip-count span { color: #ffd700; }
+
+/* Player areas */
+.player-area {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0;
+  min-height: 180px;
+}
+.player-box {
+  text-align: center;
+  flex: 1;
+}
+.player-label {
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+}
+.player-label .bet-display {
+  font-size: 13px;
+  color: #ffd700;
+  font-weight: normal;
+  margin-left: 8px;
+}
+
+/* Cards */
+.cards {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  align-items: center;
+}
+.card {
+  width: 80px;
+  height: 115px;
+  background: #fff;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font-size: 32px;
+  font-weight: bold;
+  box-shadow: 2px 3px 10px rgba(0,0,0,0.3);
+  position: relative;
+  transition: transform 0.3s;
+}
+.card .suit-small {
+  font-size: 16px;
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  line-height: 1;
+}
+.card .suit-small-br {
+  font-size: 16px;
+  position: absolute;
+  bottom: 5px;
+  right: 6px;
+  line-height: 1;
+  transform: rotate(180deg);
+}
+.card .card-center {
+  font-size: 36px;
+}
+.card.red { color: #d32f2f; }
+.card.black { color: #222; }
+
+/* Card back (face down) */
+.card-back {
+  width: 80px;
+  height: 115px;
+  background: linear-gradient(135deg, #1a5276, #2e86c1);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 28px;
+  color: rgba(255,255,255,0.3);
+  box-shadow: 2px 3px 10px rgba(0,0,0,0.3);
+  border: 2px solid #1a5276;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 5px,
+    rgba(255,255,255,0.05) 5px,
+    rgba(255,255,255,0.05) 10px
+  );
+}
+
+/* Center area */
+.center-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 15px 0;
+  min-height: 100px;
+}
+.status-msg {
+  color: #fff;
+  font-size: 22px;
+  font-weight: bold;
+  text-shadow: 1px 1px 4px rgba(0,0,0,0.7);
+  min-height: 35px;
+  margin-bottom: 10px;
+}
+.pot-display {
+  color: #ffd700;
+  font-size: 18px;
+  margin-bottom: 10px;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+}
+
+/* Buttons */
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  font-family: inherit;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-start {
+  background: linear-gradient(135deg, #ffd700, #ff8c00);
+  color: #5c3a00;
+  font-size: 20px;
+  padding: 12px 40px;
+}
+.btn-fold {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: #fff;
+}
+.btn-call {
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
+  color: #fff;
+}
+.btn-raise {
+  background: linear-gradient(135deg, #3498db, #2980b9);
+  color: #fff;
+}
+.btn-check {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+  color: #fff;
+}
+
+/* Result highlight */
+.highlight {
+  box-shadow: 0 0 20px rgba(255,215,0,0.8) !important;
+}
+
+/* Hand type tag */
+.hand-tag {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 6px;
+}
+.hand-tag.win { background: #ffd700; color: #5c3a00; }
+.hand-tag.lose { background: #666; color: #ddd; }
+.hand-tag.tie { background: #3498db; color: #fff; }
+
+/* Animations */
+@keyframes dealCard {
+  from { transform: translateY(-100px) rotate(-10deg); opacity: 0; }
+  to { transform: translateY(0) rotate(0); opacity: 1; }
+}
+.card-deal { animation: dealCard 0.4s ease-out; }
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.winner-pulse {
+  animation: pulse 0.6s ease-in-out 3;
+}
+
+/* Raise slider */
+.raise-control {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: #fff;
+}
+.raise-control.show { display: flex; }
+.raise-control input[type="range"] {
+  width: 150px;
+  accent-color: #ffd700;
+}
+.raise-control .raise-amount {
+  color: #ffd700;
+  font-weight: bold;
+  font-size: 16px;
+  min-width: 40px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .table { border-radius: 100px; padding: 15px; }
+  .card, .card-back { width: 60px; height: 88px; font-size: 24px; }
+  .card .suit-small, .card .suit-small-br { font-size: 12px; }
+  .card .card-center { font-size: 26px; }
+  .game-title { font-size: 20px; }
+  .btn { padding: 8px 18px; font-size: 14px; }
+  .status-msg { font-size: 18px; }
+}
+
+.history-box {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: rgba(0,0,0,0.7);
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+  max-width: 160px;
+  text-align: center;
+}
+.history-box div { margin: 2px 0; }
+.history-box .w { color: #2ecc71; }
+.history-box .l { color: #e74c3c; }
+.history-box .t { color: #f39c12; }
+</style>
+</head>
+<body>
+
+<div class="history-box">
+  <div>战绩</div>
+  <div>胜 <span id="winCount">0</span> | 负 <span id="loseCount">0</span> | 平 <span id="tieCount">0</span></div>
+</div>
+
+<div class="game-container">
+  <div class="table">
+
+    <div class="game-header">
+      <div class="game-title">炸金花</div>
+      <div class="chips-info">
+        <div class="chip-count">💰 <span id="playerChips">1000</span></div>
+      </div>
+    </div>
+
+    <!-- AI Area -->
+    <div class="player-area">
+      <div class="player-box">
+        <div class="player-label">🤖 电脑 <span class="bet-display" id="aiBetDisplay"></span></div>
+        <div class="cards" id="aiCards"></div>
+        <div id="aiHandTag"></div>
+      </div>
+    </div>
+
+    <!-- Center -->
+    <div class="center-area">
+      <div class="status-msg" id="statusMsg">点击「发牌」开始</div>
+      <div class="pot-display">底池: <span id="potAmount">0</span></div>
+      <div class="actions" id="actionBtns">
+        <button class="btn btn-start" id="btnStart" onclick="startGame()">🀄️ 发牌</button>
+        <button class="btn btn-fold" id="btnFold" onclick="playerFold()" style="display:none">弃牌</button>
+        <button class="btn btn-check" id="btnCheck" onclick="playerCheck()" style="display:none">看牌</button>
+        <button class="btn btn-call" id="btnCall" onclick="playerCall()" style="display:none">跟注</button>
+        <button class="btn btn-raise" id="btnRaise" onclick="playerRaise()" style="display:none">加注</button>
+      </div>
+      <div class="raise-control" id="raiseControl">
+        <span>加注:</span>
+        <input type="range" id="raiseSlider" min="20" max="200" value="50" step="10" oninput="updateRaiseDisplay()">
+        <span class="raise-amount" id="raiseAmount">50</span>
+      </div>
+    </div>
+
+    <!-- Player Area -->
+    <div class="player-area">
+      <div class="player-box">
+        <div class="player-label">🧑 你 <span class="bet-display" id="playerBetDisplay"></span></div>
+        <div class="cards" id="playerCards"></div>
+        <div id="playerHandTag"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============ 炸金花核心逻辑 ============
+
+const SUITS = ['♠', '♥', '♣', '♦'];
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const RANK_VAL = {2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,J:11,Q:12,K:13,A:14};
+
+let deck = [];
+let playerCards = [];
+let aiCards = [];
+let gameState = 'idle'; // idle | betting | showdown
+let playerChips = 1000;
+let pot = 0;
+let currentBet = 0;
+let playerBet = 0;
+let aiBet = 0;
+let lastRaise = 0;
+let roundActions = 0;
+let winCount = 0, loseCount = 0, tieCount = 0;
+
+// ============ Deck ============
+function createDeck() {
+  deck = [];
+  for (let s of SUITS) {
+    for (let r of RANKS) {
+      const val = RANK_VAL[r];
+      deck.push({ rank: r, suit: s, val, key: r+s });
+    }
+  }
+}
+function shuffle(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ============ Hand Evaluation ============
+function evalHand(cards) {
+  const vals = cards.map(c => c.val).sort((a,b)=>a-b);
+  const suits = cards.map(c => c.suit);
+  const sameSuit = suits.every(s => s === suits[0]);
+  const unique = [...new Set(vals)];
+
+  let isStraight = false;
+  let straightHigh = 0;
+  // Normal straight
+  if (unique.length === 3 && vals[2]-vals[1] === 1 && vals[1]-vals[0] === 1) {
+    isStraight = true;
+    straightHigh = vals[2];
+  }
+  // Special: A23
+  if (vals[0] === 2 && vals[1] === 3 && vals[2] === 14) {
+    isStraight = true;
+    straightHigh = 3; // A23 is the smallest straight
+  }
+  // Special: QKA
+  if (vals[0] === 12 && vals[1] === 13 && vals[2] === 14) {
+    isStraight = true;
+    straightHigh = 14;
+  }
+
+  // Three of a kind (豹子)
+  if (unique.length === 1) {
+    return { type: 6, rank: vals[0], name: '豹子' };
+  }
+
+  // Straight flush (同花顺)
+  if (sameSuit && isStraight) {
+    return { type: 5, rank: straightHigh, name: '同花顺' };
+  }
+
+  // Flush (金花)
+  if (sameSuit) {
+    return { type: 4, rank: vals, name: '金花' };
+  }
+
+  // Straight (顺子)
+  if (isStraight) {
+    return { type: 3, rank: straightHigh, name: '顺子' };
+  }
+
+  // Pair (对子)
+  if (unique.length === 2) {
+    let pairVal, kicker;
+    if (vals[0] === vals[1]) { pairVal = vals[0]; kicker = vals[2]; }
+    else if (vals[1] === vals[2]) { pairVal = vals[1]; kicker = vals[0]; }
+    else { pairVal = vals[2]; kicker = vals[0]; }
+    return { type: 2, rank: pairVal, kicker, name: '对子' };
+  }
+
+  // High card (散牌)
+  return { type: 1, rank: [...vals].reverse(), name: '散牌' };
+}
+
+// Special: 235 beats 豹子
+function check235beatsLeopard(playerEval, aiEval, playerCards, aiCards) {
+  const pVals = playerCards.map(c => c.val).sort((a,b)=>a-b);
+  const aVals = aiCards.map(c => c.val).sort((a,b)=>a-b);
+  const isP235 = pVals[0]===2 && pVals[1]===3 && pVals[2]===5;
+  const isA235 = aVals[0]===2 && aVals[1]===3 && aVals[2]===5;
+  const pNotSame = !playerCards.every(c => c.suit === playerCards[0].suit);
+  const aNotSame = !aiCards.every(c => c.suit === aiCards[0].suit);
+
+  if (isP235 && aIeval.type === 6 && pNotSame) return 1;
+  if (isA235 && playerEval.type === 6 && aNotSame) return -1;
+  return 0;
+}
+
+function compareHands(pCards, aCards) {
+  const pEval = evalHand(pCards);
+  const aEval = evalHand(aCards);
+
+  // Special 235 rule
+  const special = check235beatsLeopard(pEval, aEval, pCards, aCards);
+  if (special !== 0) return special;
+
+  if (pEval.type !== aEval.type) {
+    return pEval.type > aEval.type ? 1 : -1;
+  }
+
+  // Same type
+  if (pEval.type === 6) { // 豹子
+    return pEval.rank > aEval.rank ? 1 : (pEval.rank < aEval.rank ? -1 : 0);
+  }
+  if (pEval.type === 5 || pEval.type === 3) { // 同花顺 or 顺子
+    // A23 special
+    const pV = pCards.map(c=>c.val).sort((a,b)=>a-b);
+    const aV = aCards.map(c=>c.val).sort((a,b)=>a-b);
+    let pStr = (pV[0]===2&&pV[1]===3&&pV[2]===14) ? 3 : pV[2];
+    let aStr = (aV[0]===2&&aV[1]===3&&aV[2]===14) ? 3 : aV[2];
+    return pStr > aStr ? 1 : (pStr < aStr ? -1 : 0);
+  }
+  if (pEval.type === 4) { // 金花
+    const pR = pCards.map(c=>c.val).sort((a,b)=>b-a);
+    const aR = aCards.map(c=>c.val).sort((a,b)=>b-a);
+    for (let i = 0; i < 3; i++) {
+      if (pR[i] !== aR[i]) return pR[i] > aR[i] ? 1 : -1;
+    }
+    return 0;
+  }
+  if (pEval.type === 2) { // 对子
+    if (pEval.rank !== aEval.rank) return pEval.rank > aEval.rank ? 1 : -1;
+    return pEval.kicker > aEval.kicker ? 1 : (pEval.kicker < aEval.kicker ? -1 : 0);
+  }
+  if (pEval.type === 1) { // 散牌
+    const pR = [...pEval.rank];
+    const aR = [...aEval.rank];
+    for (let i = 0; i < 3; i++) {
+      if (pR[i] !== aR[i]) return pR[i] > aR[i] ? 1 : -1;
+    }
+    return 0;
+  }
+  return 0;
+}
+
+// ============ Rendering ============
+function cardHTML(card, faceUp = true) {
+  if (!faceUp) {
+    return `<div class="card-back">🃏</div>`;
+  }
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  const cls = isRed ? 'red' : 'black';
+  const displayRank = card.rank;
+  return `<div class="card ${cls} card-deal">
+    <span class="suit-small">${card.suit}</span>
+    <div class="card-center">${card.suit}</div>
+    <span class="card-center" style="font-size:22px;position:absolute;top:50%;transform:translateY(-50%)">${displayRank}</span>
+    <span class="suit-small-br">${card.suit}</span>
+  </div>`;
+}
+
+function renderCards(containerId, cards, faceUp = true) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = cards.map(c => cardHTML(c, faceUp)).join('');
+}
+
+function renderHandTag(containerId, evalResult, type) {
+  const el = document.getElementById(containerId);
+  if (!evalResult) { el.innerHTML = ''; return; }
+  const cls = type === 'win' ? 'win' : (type === 'lose' ? 'lose' : 'tie');
+  el.innerHTML = `<span class="hand-tag ${cls}">${evalResult.name}</span>`;
+}
+
+function updateUI() {
+  document.getElementById('playerChips').textContent = playerChips;
+  document.getElementById('potAmount').textContent = pot;
+  document.getElementById('playerBetDisplay').textContent = playerBet > 0 ? `下注:${playerBet}` : '';
+  document.getElementById('aiBetDisplay').textContent = aiBet > 0 ? `下注:${aiBet}` : '';
+  document.getElementById('winCount').textContent = winCount;
+  document.getElementById('loseCount').textContent = loseCount;
+  document.getElementById('tieCount').textContent = tieCount;
+}
+
+function showStatus(msg, isGood = true) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.style.color = isGood ? '#fff' : '#ff6b6b';
+}
+
+// ============ AI Logic ============
+function aiDecision() {
+  // AI evaluation
+  const eval = evalHand(aiCards);
+  const strength = eval.type + (eval.type === 2 ? (eval.rank >= 10 ? 0.3 : 0) : 0);
+
+  if (strength >= 5) { // 同花顺或豹子
+    return 'raise';
+  } else if (strength >= 4) { // 金花
+    return Math.random() < 0.7 ? 'raise' : 'call';
+  } else if (strength >= 3) { // 顺子
+    return Math.random() < 0.5 ? 'raise' : 'call';
+  } else if (strength >= 2) { // 对子
+    if (eval.rank >= 10) return Math.random() < 0.5 ? 'raise' : 'call';
+    return Math.random() < 0.5 ? 'call' : 'check';
+  } else {
+    // bluff sometimes
+    return Math.random() < 0.15 ? 'raise' : 'check';
+  }
+}
+
+// ============ Game Flow ============
+function startGame() {
+  if (playerChips < 20) {
+    showStatus('筹码不足！重置中...', false);
+    playerChips = 1000;
+    updateUI();
+  }
+
+  createDeck();
+  shuffle(deck);
+
+  // Ante
+  const ante = 20;
+  if (playerChips < ante) { showStatus('筹码不足！', false); return; }
+
+  playerCards = deck.slice(0, 3);
+  aiCards = deck.slice(3, 6);
+
+  playerBet = ante;
+  aiBet = ante;
+  pot = ante * 2;
+  currentBet = ante;
+  lastRaise = ante;
+  roundActions = 0;
+
+  renderCards('playerCards', playerCards, true);
+  renderCards('aiCards', aiCards, false);
+
+  document.getElementById('playerHandTag').innerHTML = '';
+  document.getElementById('aiHandTag').innerHTML = '';
+
+  updateUI();
+
+  gameState = 'betting';
+  showStatus('轮到你行动了');
+
+  document.getElementById('btnStart').style.display = 'none';
+  document.getElementById('btnFold').style.display = '';
+  document.getElementById('btnCheck').style.display = '';
+  document.getElementById('btnCall').style.display = 'none';
+  document.getElementById('btnRaise').style.display = '';
+  document.getElementById('raiseControl').classList.remove('show');
+
+  // Reset slider based on pot
+  document.getElementById('raiseSlider').min = Math.min(20, playerChips);
+  document.getElementById('raiseSlider').max = Math.min(200, playerChips);
+  document.getElementById('raiseSlider').value = Math.min(50, playerChips);
+  updateRaiseDisplay();
+}
+
+function updateRaiseDisplay() {
+  const val = document.getElementById('raiseSlider').value;
+  document.getElementById('raiseAmount').textContent = val;
+}
+
+function playerCheck() {
+  if (gameState !== 'betting') return;
+  roundActions++;
+  showStatus('你看牌了，等待电脑行动...');
+  disableButtons();
+  setTimeout(() => aiTurn(), 600);
+}
+
+function playerCall() {
+  if (gameState !== 'betting') return;
+  const callAmount = currentBet - playerBet;
+  if (callAmount > playerChips) {
+    showStatus('筹码不足！', false);
+    return;
+  }
+  playerChips -= callAmount;
+  playerBet = currentBet;
+  pot += callAmount;
+  roundActions++;
+  updateUI();
+  showStatus('你跟注了，等待电脑行动...');
+  disableButtons();
+  setTimeout(() => aiTurn(), 600);
+}
+
+function playerRaise() {
+  if (gameState !== 'betting') return;
+  const raiseAmount = parseInt(document.getElementById('raiseSlider').value);
+  const totalNeeded = currentBet - playerBet + raiseAmount;
+  if (totalNeeded > playerChips) {
+    showStatus('筹码不足！', false);
+    return;
+  }
+  playerChips -= totalNeeded;
+  playerBet = currentBet + raiseAmount;
+  pot += totalNeeded;
+  currentBet = playerBet;
+  lastRaise = raiseAmount;
+  roundActions++;
+  updateUI();
+  showStatus(`你加注 ${raiseAmount}，等待电脑行动...`);
+  disableButtons();
+  setTimeout(() => aiTurn(), 600);
+}
+
+function playerFold() {
+  if (gameState !== 'betting') return;
+  renderCards('aiCards', aiCards, true);
+  const aEval = evalHand(aiCards);
+  renderHandTag('aiHandTag', aEval, 'win');
+  showStatus('你弃牌了 💔 电脑获胜', false);
+  gameState = 'showdown';
+  loseCount++;
+  updateUI();
+  endRound();
+}
+
+function disableButtons() {
+  document.getElementById('btnFold').disabled = true;
+  document.getElementById('btnCheck').disabled = true;
+  document.getElementById('btnCall').disabled = true;
+  document.getElementById('btnRaise').disabled = true;
+}
+
+function enableButtons() {
+  document.getElementById('btnFold').disabled = false;
+  document.getElementById('btnCheck').disabled = false;
+  document.getElementById('btnCall').disabled = false;
+  document.getElementById('btnRaise').disabled = false;
+}
+
+function aiTurn() {
+  if (gameState !== 'betting') { enableButtons(); return; }
+
+  const decision = aiDecision();
+  const callAmount = currentBet - aiBet;
+
+  if (decision === 'check') {
+    aiBet = currentBet;
+    showStatus('电脑选择看牌');
+    enableButtons();
+    updateUI();
+    // Both checked -> showdown
+    if (roundActions >= 2) {
+      setTimeout(() => showdown(), 500);
+    }
+    return;
+  }
+
+  if (decision === 'call') {
+    const cost = Math.min(callAmount, playerChips + 1000); // AI has unlimited
+    aiBet = currentBet;
+    pot += callAmount;
+    showStatus('电脑跟注');
+    enableButtons();
+    updateUI();
+    if (roundActions >= 2) {
+      setTimeout(() => showdown(), 500);
+    }
+    return;
+  }
+
+  if (decision === 'raise') {
+    const aiRaise = Math.min(lastRaise + Math.floor(Math.random() * 40), 200);
+    aiBet = currentBet + aiRaise;
+    currentBet = aiBet;
+    pot += callAmount + aiRaise;
+    lastRaise = aiRaise;
+    roundActions++;
+    showStatus(`电脑加注 ${aiRaise}！`);
+    updateUI();
+
+    // Player must respond
+    document.getElementById('btnCheck').style.display = 'none';
+    document.getElementById('btnCall').style.display = '';
+    document.getElementById('btnRaise').style.display = '';
+    const playerCallCost = currentBet - playerBet;
+    document.getElementById('btnCall').textContent = `跟注 ${playerCallCost}`;
+
+    enableButtons();
+    document.getElementById('raiseControl').classList.add('show');
+    document.getElementById('raiseSlider').min = Math.min(20, playerChips);
+    document.getElementById('raiseSlider').max = Math.min(Math.min(lastRaise * 2, 200), playerChips);
+    if (parseInt(document.getElementById('raiseSlider').value) > parseInt(document.getElementById('raiseSlider').max)) {
+      document.getElementById('raiseSlider').value = document.getElementById('raiseSlider').max;
+    }
+    updateRaiseDisplay();
+  }
+}
+
+function showdown() {
+  if (gameState === 'showdown') return;
+  gameState = 'showdown';
+
+  renderCards('aiCards', aiCards, true);
+
+  const result = compareHands(playerCards, aiCards);
+  const pEval = evalHand(playerCards);
+  const aEval = evalHand(aiCards);
+
+  let msg;
+  if (result > 0) {
+    msg = '🎉 你赢了！';
+    playerChips += pot;
+    winCount++;
+    renderHandTag('playerHandTag', pEval, 'win');
+    renderHandTag('aiHandTag', aEval, 'lose');
+    document.getElementById('playerCards').classList.add('winner-pulse');
+  } else if (result < 0) {
+    msg = '😞 电脑赢了';
+    loseCount++;
+    renderHandTag('playerHandTag', pEval, 'lose');
+    renderHandTag('aiHandTag', aEval, 'win');
+    document.getElementById('aiCards').classList.add('winner-pulse');
+  } else {
+    msg = '🤝 平局！筹码退回';
+    playerChips += pot / 2;
+    tieCount++;
+    renderHandTag('playerHandTag', pEval, 'tie');
+    renderHandTag('aiHandTag', aEval, 'tie');
+  }
+
+  showStatus(msg);
+  updateUI();
+  endRound();
+}
+
+function endRound() {
+  document.getElementById('btnFold').style.display = 'none';
+  document.getElementById('btnCheck').style.display = 'none';
+  document.getElementById('btnCall').style.display = 'none';
+  document.getElementById('btnRaise').style.display = 'none';
+  document.getElementById('raiseControl').classList.remove('show');
+
+  setTimeout(() => {
+    document.getElementById('btnStart').textContent = '🀄️ 再来一局';
+    document.getElementById('btnStart').style.display = '';
+    document.getElementById('playerCards').classList.remove('winner-pulse');
+    document.getElementById('aiCards').classList.remove('winner-pulse');
+  }, 800);
+
+  gameState = 'idle';
+}
+
+// Init
+createDeck();
+shuffle(deck);
+updateUI();
+</script>
+</body>
+</html>
